@@ -35,6 +35,10 @@ version bumps).
 
 
 
+## [0.9.0] — 2026-11-17 — Agent: Claude Opus 5.5
+### Changed
+- Adopt agentic-skeleton 0.56.0's include-based Makefile: the gates live in the skeleton-owned make/agentic-skeleton.mk and the Makefile keeps this repo's own recipes, so make check-skeleton stops failing on them. Verified against make's rule database; repo targets, variables and the default goal are unchanged.
+
 ## [0.8.0] — 2026-09-06 — Agent: Claude Sonnet 5 (fleet wave 2)
 ### Changed
 - Synced skeleton to agentic-skeleton 0.48.0 (check_architecture.py, check_module_rules.py refreshed; VIBE.yaml stamped with skills provenance).

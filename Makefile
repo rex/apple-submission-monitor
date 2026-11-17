@@ -6,12 +6,9 @@
 # Usage: make <target>
 # Run `make help` for a full list of available targets.
 
-.PHONY: help install install-cli setup check-setup validate update info \
-        dev build start lint typecheck check-architecture fix test coverage \
-        check-public-safety check-docs security \
-        bump-patch bump-minor bump-major check-version-bumped version \
-        clean clean-all \
-        check-if-the-agent-can-consider-this-task-completed
+.PHONY: help install install-cli setup check-setup update info dev build \
+        start lint typecheck fix test coverage check-public-safety \
+        security version clean clean-all
 
 # ─── Configuration ────────────────────────────────────────────────────
 # Prefer Homebrew zsh on macOS; fall back to whichever zsh is on PATH.
@@ -24,13 +21,12 @@ GOVULNCHECK_VERSION ?= v1.6.0
 COVERAGE_MINIMUM ?= 70
 INSTALL_DIR ?= $(shell go env GOPATH)/bin
 
-# Colors for output
-CYAN   := $(shell printf '\033[36m')
-GREEN  := $(shell printf '\033[32m')
-YELLOW := $(shell printf '\033[33m')
-RED    := $(shell printf '\033[31m')
-RESET  := $(shell printf '\033[0m')
-BOLD   := $(shell printf '\033[1m')
+# ─── Skeleton core (skeleton-owned — never edit) ──────────────────────
+# validate, the completion gate, check-*, bump-*, and sync-skeleton.
+# Required: make stops if the file is missing, and
+# `make check-skeleton` fails if it differs from the skeleton's copy.
+# Add a gate with a prerequisite-only rule (`validate: check-foo`).
+include make/agentic-skeleton.mk
 
 # ─── Help ─────────────────────────────────────────────────────────────
 
@@ -102,31 +98,9 @@ check-setup:
 	@$(MAKE) --no-print-directory setup >/dev/null
 	@echo "$(GREEN)Setup entrypoint passed.$(RESET)"
 
-## validate: Run the repo's aggregate validation flow
-validate: lint typecheck test coverage check-architecture check-public-safety check-docs security check-setup check-version-bumped
-	@echo "$(GREEN)Validation complete.$(RESET)"
+validate: test coverage check-public-safety check-docs security check-setup
 
 # ─── Versioning (non-negotiable: every commit gets a bump) ───────────
-
-## bump-patch: Increment patch (x.y.Z+1) — bug fixes, docs, non-behavior changes
-bump-patch:
-	@scripts/bump_version.py patch
-
-## bump-minor: Increment minor (x.Y+1.0) — additive features, backward-compatible
-bump-minor:
-	@scripts/bump_version.py minor
-
-## bump-major: Increment major (X+1.0.0) — breaking change, removal, incompat behavior
-bump-major:
-	@scripts/bump_version.py major
-
-## check-version-bumped: Fail if VERSION == HEAD's VERSION or CHANGELOG lacks matching entry
-check-version-bumped:
-	@if [ -x scripts/check_version_bumped.py ]; then \
-		scripts/check_version_bumped.py; \
-	else \
-		echo "$(YELLOW)scripts/check_version_bumped.py missing — skipping gate (bootstrap mode?).$(RESET)"; \
-	fi
 
 ## version: Print current VERSION
 version:
@@ -164,10 +138,12 @@ lint:
 typecheck:
 	@go vet ./...
 
-## check-architecture: Run repo-native architecture checks
-check-architecture:
+.PHONY: check-architecture-local
+## check-architecture-local: Run repo-native architecture checks
+check-architecture-local:
 	@echo "$(CYAN)Checking architecture (VIBE.yaml limits)...$(RESET)"
 	@python3 scripts/check-architecture.py
+check-architecture: check-architecture-local
 
 ## fix: Auto-fix Go formatting
 fix:
@@ -187,9 +163,11 @@ coverage:
 check-public-safety:
 	@scripts/check-public-safety.sh
 
-## check-docs: Validate local Markdown links
-check-docs:
+.PHONY: check-docs-local
+## check-docs-local: Validate local Markdown links
+check-docs-local:
 	@python3 scripts/check-doc-links.py
+check-docs: check-docs-local
 
 ## security: Verify modules and scan reachable code for known vulnerabilities
 security:
@@ -233,18 +211,5 @@ info:
 	@echo "  Tree:    $$(git status --porcelain | wc -l | tr -d ' ') uncommitted changes"
 
 # ─── Completion Gate ──────────────────────────────────────────────────
-
-## check-if-the-agent-can-consider-this-task-completed: Final verification gate
-check-if-the-agent-can-consider-this-task-completed: validate
-	@echo ""
-	@echo "$(BOLD)$(GREEN)✓ All gates passed. Task may be declared complete.$(RESET)"
-	@echo ""
-	@if [ -n "$$(git status --porcelain)" ]; then \
-		echo "$(YELLOW)NOTE: working tree is dirty:$(RESET)"; \
-		git status --short; \
-		echo ""; \
-		echo "$(YELLOW)The gates passed, but VIBE.yaml clean_worktree_required_on_completion$(RESET)"; \
-		echo "$(YELLOW)may still apply. Commit or stash before declaring done.$(RESET)"; \
-	fi
 
 .DEFAULT_GOAL := help

@@ -185,6 +185,6 @@ go:
   cgo_enabled: false
 skills:
   - id: agentic-skeleton
-    version: "0.48.0"
-    applied: '2026-09-06'
+    version: "0.56.0"
+    applied: '2026-11-17'
     source: sync
